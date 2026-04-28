@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FindIt — Campus Lost & Found</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F2ED;
+    --surface: #FFFFFF;
+    --ink: #1A1714;
+    --ink2: #6B6560;
+    --ink3: #A09B96;
+    --accent: #E8521A;
+    --accent2: #2D6A4F;
+    --lost: #E8521A;
+    --found: #2D6A4F;
+    --lost-bg: #FDF0EB;
+    --found-bg: #EBF4F0;
+    --border: #E8E3DC;
+    --radius: 14px;
+    --shadow: 0 2px 16px rgba(26,23,20,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  /* NAV */
+  nav { background: var(--ink); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; color: #fff; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--accent); }
+  .nav-actions { display: flex; gap: 10px; }
+  .btn-nav { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.18s; }
+  .btn-ghost { background: rgba(255,255,255,0.1); color: #fff; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.18); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #d44814; }
+
+  /* HERO */
+  .hero { padding: 48px 32px 36px; max-width: 1100px; margin: 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .hero-text h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -1.5px; color: var(--ink); }
+  .hero-text h1 em { color: var(--accent); font-style: normal; }
+  .hero-text p { margin-top: 12px; font-size: 15px; color: var(--ink2); max-width: 420px; line-height: 1.6; }
+  .stats { display: flex; gap: 28px; }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 28px; color: var(--ink); }
+  .stat-label { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+
+  /* CONTROLS */
+  .controls { max-width: 1100px; margin: 0 auto; padding: 0 32px 28px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .search-wrap { flex: 1; min-width: 200px; position: relative; }
+  .search-wrap input { width: 100%; padding: 11px 16px 11px 42px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: var(--surface); color: var(--ink); outline: none; transition: border 0.18s; }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--ink3); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink3); font-size: 16px; }
+  .filter-group { display: flex; gap: 6px; }
+  .filter-btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink2); cursor: pointer; transition: all 0.18s; }
+  .filter-btn:hover { border-color: var(--ink3); }
+  .filter-btn.active-all { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filter-btn.active-lost { background: var(--lost); color: #fff; border-color: var(--lost); }
+  .filter-btn.active-found { background: var(--found); color: #fff; border-color: var(--found); }
+  .cat-select { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink2); cursor: pointer; outline: none; }
+
+  /* GRID */
+  .grid { max-width: 1100px; margin: 0 auto; padding: 0 32px 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .empty { grid-column: 1/-1; text-align: center; padding: 80px 20px; }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty h3 { font-family: 'Syne', sans-serif; font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+  .empty p { color: var(--ink3); font-size: 14px; }
+
+  /* CARD */
+  .item-card { background: var(--surface); border-radius: var(--radius); border: 1.5px solid var(--border); padding: 20px; transition: all 0.2s; animation: fadeUp 0.3s ease both; }
+  .item-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--ink3); }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .type-pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .pill-lost { background: var(--lost-bg); color: var(--lost); }
+  .pill-found { background: var(--found-bg); color: var(--found); }
+  .card-date { font-size: 12px; color: var(--ink3); }
+  .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; margin-bottom: 6px; color: var(--ink); }
+  .card-location { font-size: 13px; color: var(--ink2); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .card-desc { font-size: 13px; color: var(--ink2); line-height: 1.55; margin-bottom: 14px; }
+  .card-cat { display: inline-block; font-size: 11px; background: var(--bg); color: var(--ink3); border-radius: 6px; padding: 3px 9px; margin-bottom: 14px; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; }
+  .card-contact { font-size: 12px; color: var(--ink2); }
+  .card-contact strong { font-weight: 500; color: var(--ink); display: block; }
+  .btn-contact { font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 7px; border: 1.5px solid var(--border); background: transparent; cursor: pointer; color: var(--ink2); transition: all 0.15s; }
+  .btn-contact:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .expire-badge { font-size: 11px; color: var(--ink3); }
+
+  /* MODAL OVERLAY */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(26,23,20,0.55); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 18px; padding: 32px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; animation: modalIn 0.22s ease; }
+  @keyframes modalIn { from { opacity:0; transform: scale(0.96) translateY(10px); } to { opacity:1; transform: scale(1) translateY(0); } }
+  .modal h2 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; margin-bottom: 6px; }
+  .modal p.sub { font-size: 13px; color: var(--ink3); margin-bottom: 24px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--ink2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink); background: var(--bg); outline: none; transition: border 0.18s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); background: #fff; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .type-toggle { display: flex; gap: 8px; }
+  .type-opt { flex: 1; padding: 10px; border-radius: 9px; border: 1.5px solid var(--border); text-align: center; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.18s; color: var(--ink2); background: var(--bg); }
+  .type-opt.sel-lost { background: var(--lost-bg); border-color: var(--lost); color: var(--lost); }
+  .type-opt.sel-found { background: var(--found-bg); border-color: var(--found); color: var(--found); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+  .btn-submit { flex: 1; padding: 12px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.18s; }
+  .btn-submit:hover { background: #d44814; }
+  .btn-cancel { padding: 12px 20px; border-radius: 10px; border: 1.5px solid var(--border); background: transparent; font-family: 'DM Sans', sans-serif; font-size: 15px; cursor: pointer; color: var(--ink2); }
+  .btn-cancel:hover { background: var(--bg); }
+
+  /* CONTACT MODAL */
+  .contact-info p { font-size: 15px; color: var(--ink); margin: 8px 0; }
+  .contact-info strong { color: var(--ink2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
+
+  @media (max-width: 600px) {
+    nav { padding: 0 16px; }
+    .hero, .controls, .grid { padding-left: 16px; padding-right: 16px; }
+    .form-row { grid-template-columns: 1fr; }
+    .hero { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Find<span>It</span></div>
+  <div class="nav-actions">
+    <button class="btn-nav btn-ghost" onclick="openModal('lost')">Report Lost</button>
+    <button class="btn-nav btn-primary" onclick="openModal('found')">Report Found</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-text">
+    <h1>Campus Lost<br>& <em>Found</em> Board</h1>
+    <p>Lost something on campus? Found an item? Post it here — reunite people with their belongings in minutes.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total Posts</div></div>
+    <div class="stat"><div class="stat-num" id="stat-lost">0</div><div class="stat-label">Lost Items</div></div>
+    <div class="stat"><div class="stat-num" id="stat-found">0</div><div class="stat-label">Found Items</div></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">&#9906;</span>
+    <input type="text" id="search-input" placeholder="Search by item, location..." oninput="renderItems()">
+  </div>
+  <div class="filter-group">
+    <button class="filter-btn active-all" id="f-all" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" id="f-lost" onclick="setFilter('lost')">Lost</button>
+    <button class="filter-btn" id="f-found" onclick="setFilter('found')">Found</button>
+  </div>
+  <select class="cat-select" id="cat-filter" onchange="renderItems()">
+    <option value="">All Categories</option>
+    <option>Electronics</option>
+    <option>Bag / Backpack</option>
+    <option>ID / Cards</option>
+    <option>Keys</option>
+    <option>Clothing</option>
+    <option>Books / Notes</option>
+    <option>Water Bottle</option>
+    <option>Other</option>
+  </select>
+</div>
+
+<div class="grid" id="items-grid"></div>
+
+<!-- POST MODAL -->
+<div class="overlay" id="post-modal">
+  <div class="modal">
+    <h2 id="modal-title">Report an Item</h2>
+    <p class="sub">Fill in the details below. Your post auto-expires in 7 days.</p>
+    <div class="form-group">
+      <label>Type</label>
+      <div class="type-toggle">
+        <div class="type-opt sel-lost" id="opt-lost" onclick="selectType('lost')">I Lost Something</div>
+        <div class="type-opt" id="opt-found" onclick="selectType('found')">I Found Something</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Item Name *</label>
+        <input type="text" id="f-item" placeholder="e.g. Blue Backpack">
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="f-cat">
+          <option value="">Select...</option>
+          <option>Electronics</option>
+          <option>Bag / Backpack</option>
+          <option>ID / Cards</option>
+          <option>Keys</option>
+          <option>Clothing</option>
+          <option>Books / Notes</option>
+          <option>Water Bottle</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Location *</label>
+      <input type="text" id="f-location" placeholder="e.g. Library 2nd Floor, AB Block Canteen">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="f-desc" placeholder="Color, brand, any identifying details..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Your Name *</label>
+        <input type="text" id="f-name" placeholder="Your name">
+      </div>
+      <div class="form-group">
+        <label>Contact (phone/email) *</label>
+        <input type="text" id="f-contact" placeholder="98XX or email">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('post-modal')">Cancel</button>
+      <button class="btn-submit" onclick="submitItem()">Post Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT MODAL -->
+<div class="overlay" id="contact-modal">
+  <div class="modal">
+    <h2>Contact Details</h2>
+    <p class="sub">Reach out to resolve this item.</p>
+    <div class="contact-info" id="contact-info"></div>
+    <div class="modal-actions" style="margin-top:24px;">
+      <button class="btn-cancel" style="flex:1;" onclick="closeModal('contact-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = ['Electronics','Bag / Backpack','ID / Cards','Keys','Clothing','Books / Notes','Water Bottle','Other'];
+  let items = [], activeFilter = 'all', selectedType = 'lost';
+
+  function load() {
+    const saved = localStorage.getItem('findit_items');
+    if (saved) {
+      items = JSON.parse(saved).filter(i => {
+        const age = (Date.now() - i.timestamp) / (1000*60*60*24);
+        return age < 7;
+      });
+    } else {
+      items = [
+        { id: 1, type:'lost', item:'Apple AirPods Pro', category:'Electronics', location:'Main Library, Ground Floor', desc:'White case with small scratch on lid. Lost around 2pm Tuesday.', name:'Arjun S.', contact:'arjun.s@vit.ac.in', timestamp: Date.now() - 1*864e5 },
+        { id: 2, type:'found', item:'Black Backpack', category:'Bag / Backpack', location:'AB1 Block Entrance', desc:'Found near the entrance, has some books inside and a pencil case.', name:'Priya M.', contact:'9876543210', timestamp: Date.now() - 0.5*864e5 },
+        { id: 3, type:'lost', item:'Student ID Card', category:'ID / Cards', location:'Canteen Block C', desc:'ID of Rahul Kumar, 20BCE1234. Please contact ASAP, need for exams.', name:'Rahul K.', contact:'9823456789', timestamp: Date.now() - 2*864e5 },
+        { id: 4, type:'found', item:'Blue Water Bottle', category:'Water Bottle', location:'Sports Complex Changing Room', desc:'Milton brand, dark blue, name not written on it.', name:'Sneha R.', contact:'sneha.r@vit.ac.in', timestamp: Date.now() - 0.2*864e5 },
+        { id: 5, type:'lost', item:'Casio Calculator', category:'Electronics', location:'Exam Hall Block D', desc:'Casio fx-991ex, has my initials NK on the back in marker.', name:'Nikhil K.', contact:'9811122233', timestamp: Date.now() - 3*864e5 },
+        { id: 6, type:'found', item:'Set of Keys', category:'Keys', location:'Parking Lot Near Gate 2', desc:'3 keys on a red keychain with a small Ganesha pendant.', name:'Divya P.', contact:'divya.p@vit.ac.in', timestamp: Date.now() - 1.5*864e5 },
+      ];
+      save();
+    }
+  }
+
+  function save() { localStorage.setItem('findit_items', JSON.stringify(items)); }
+
+  function setFilter(f) {
+    activeFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.className = 'filter-btn');
+    document.getElementById('f-' + f).className = 'filter-btn active-' + f;
+    renderItems();
+  }
+
+  function renderItems() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const cat = document.getElementById('cat-filter').value;
+    let filtered = items.filter(i => {
+      if (activeFilter !== 'all' && i.type !== activeFilter) return false;
+      if (cat && i.category !== cat) return false;
+      if (q && !i.item.toLowerCase().includes(q) && !i.location.toLowerCase().includes(q) && !i.desc.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a,b) => b.timestamp - a.timestamp);
+
+    const grid = document.getElementById('items-grid');
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty"><div class="empty-icon">&#128270;</div><h3>No items found</h3><p>Try a different search or be the first to post!</p></div>`;
+    } else {
+      grid.innerHTML = filtered.map((i, idx) => {
+        const days = Math.max(0, 7 - Math.floor((Date.now() - i.timestamp) / 864e5));
+        const ago = timeAgo(i.timestamp);
+        return `<div class="item-card" style="animation-delay:${idx*0.04}s">
+          <div class="card-header">
+            <span class="type-pill pill-${i.type}">${i.type === 'lost' ? '&#128558; Lost' : '&#9989; Found'}</span>
+            <span class="card-date">${ago}</span>
+          </div>
+          <div class="card-title">${i.item}</div>
+          <div class="card-location">&#128205; ${i.location}</div>
+          <span class="card-cat">${i.category}</span>
+          <div class="card-desc">${i.desc || 'No description provided.'}</div>
+          <div class="card-footer">
+            <div class="card-contact">
+              <strong>${i.name}</strong>
+              <span class="expire-badge">Expires in ${days}d</span>
+            </div>
+            <button class="btn-contact" onclick='showContact(${JSON.stringify(i)})'>Contact</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    const all = items.length;
+    const lost = items.filter(i=>i.type==='lost').length;
+    const found = items.filter(i=>i.type==='found').length;
+    document.getElementById('stat-total').textContent = all;
+    document.getElementById('stat-lost').textContent = lost;
+    document.getElementById('stat-found').textContent = found;
+  }
+
+  function timeAgo(ts) {
+    const mins = Math.floor((Date.now()-ts)/60000);
+    if (mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins/60);
+    if (hrs < 24) return hrs + 'h ago';
+    return Math.floor(hrs/24) + 'd ago';
+  }
+
+  function openModal(type) {
+    selectType(type);
+    document.getElementById('post-modal').classList.add('open');
+    ['f-item','f-cat','f-location','f-desc','f-name','f-contact'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else el.value = '';
+    });
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function selectType(t) {
+    selectedType = t;
+    document.getElementById('opt-lost').className = 'type-opt' + (t==='lost'?' sel-lost':'');
+    document.getElementById('opt-found').className = 'type-opt' + (t==='found'?' sel-found':'');
+  }
+
+  function submitItem() {
+    const item = document.getElementById('f-item').value.trim();
+    const cat = document.getElementById('f-cat').value;
+    const location = document.getElementById('f-location').value.trim();
+    const name = document.getElementById('f-name').value.trim();
+    const contact = document.getElementById('f-contact').value.trim();
+    if (!item || !cat || !location || !name || !contact) {
+      alert('Please fill in all required fields (*)'); return;
+    }
+    items.unshift({
+      id: Date.now(),
+      type: selectedType,
+      item, category: cat, location,
+      desc: document.getElementById('f-desc').value.trim(),
+      name, contact,
+      timestamp: Date.now()
+    });
+    save();
+    closeModal('post-modal');
+    renderItems();
+  }
+
+  function showContact(i) {
+    document.getElementById('contact-info').innerHTML = `
+      <p><strong>Posted by</strong>${i.name}</p>
+      <p><strong>Contact</strong>${i.contact}</p>
+      <p><strong>Item</strong>${i.item}</p>
+      <p><strong>Location</strong>${i.location}</p>
+    `;
+    document.getElementById('contact-modal').classList.add('open');
+  }
+
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+
+  load();
+  renderItems();
+</script>
+</body>
+</html>
